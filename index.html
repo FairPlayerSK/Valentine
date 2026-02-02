@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valentine's Challenge</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #ffe6e6;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+
+        /* The Curtains */
+        .curtain-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            z-index: 100;
+            pointer-events: none;
+        }
+        .curtain {
+            width: 50%; height: 100%;
+            background-color: #a00;
+            transition: transform 1.5s ease-in-out;
+        }
+        .left { transform: translateX(-100%); border-right: 2px solid #500; }
+        .right { transform: translateX(100%); border-left: 2px solid #500; }
+        .curtains-closed .left { transform: translateX(0); }
+        .curtains-closed .right { transform: translateX(0); }
+
+        #container {
+            text-align: center;
+            background: white;
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            position: relative;
+            width: 400px;
+            min-height: 250px;
+        }
+
+        .buttons { margin-top: 2rem; height: 60px; position: relative; }
+        button {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #yesBtn { background-color: #ff4d6d; color: white; opacity: 0.4; transition: all 0.3s; }
+        #noBtn { background-color: #888; color: white; position: absolute; }
+
+        .hidden { display: none; }
+        .flowers { font-size: 5rem; margin-top: 20px; }
+
+        /* The Drifting Secret Heart */
+        #secretBtn {
+            position: absolute;
+            background: none;
+            border: none;
+            color: #ffdada; /* Very faint */
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 1s ease-in-out;
+            z-index: 5;
+        }
+
+        /* Shake animation for locked Yes button */
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        .locked-shake { animation: shake 0.3s ease-in-out; }
+    </style>
+</head>
+<body>
+
+    <div class="curtain-container" id="curtainWrapper">
+        <div class="curtain left"></div>
+        <div class="curtain right"></div>
+    </div>
+
+    <div id="container">
+        <div id="question-ui">
+            <h1>Will you be my Valentine? ❤️</h1>
+            <div class="buttons">
+                <button id="yesBtn">Yes!</button>
+                <button id="noBtn">No</button>
+            </div>
+            <p id="hint" style="font-size: 0.8rem; color: #eee; margin-top: 20px;">
+                Find the drifting heart...
+            </p>
+            <button id="secretBtn">🤍</button>
+        </div>
+
+        <div id="success-ui" class="hidden">
+            <h1>Yay! I knew it! 🥰</h1>
+            <p>Here are your flowers:</p>
+            <div class="flowers">💐🌹🌷🌻🌸</div>
+        </div>
+    </div>
+
+    <script>
+        const noBtn = document.getElementById('noBtn');
+        const yesBtn = document.getElementById('yesBtn');
+        const secretBtn = document.getElementById('secretBtn');
+        const container = document.getElementById('container');
+        const curtainWrapper = document.getElementById('curtainWrapper');
+        
+        let isUnlocked = false;
+        let tries = 3;
+
+        // 1. Moving "No" Button (Aggressive dodge)
+        noBtn.addEventListener('mouseover', () => {
+            const x = Math.random() * (window.innerWidth - noBtn.offsetWidth);
+            const y = Math.random() * (window.innerHeight - noBtn.offsetHeight);
+            noBtn.style.left = `${x}px`;
+            noBtn.style.top = `${y}px`;
+            noBtn.style.position = 'fixed';
+        });
+
+        // 2. Drifting Secret Heart (Lazy drift)
+        function moveSecret() {
+            if (isUnlocked) return;
+            const x = Math.random() * (container.offsetWidth - 40);
+            const y = Math.random() * (container.offsetHeight - 40);
+            secretBtn.style.left = `${x}px`;
+            secretBtn.style.top = `${y}px`;
+        }
+        setInterval(moveSecret, 1500); // Moves every 1.5 seconds
+
+        // 3. Locked Yes Button logic
+        yesBtn.addEventListener('click', () => {
+            if (!isUnlocked) {
+                yesBtn.classList.add('locked-shake');
+                setTimeout(() => yesBtn.classList.remove('locked-shake'), 300);
+                alert("The 'Yes' button is locked! You must catch the hidden heart to reveal its power...");
+            } else {
+                startGrandReveal();
+            }
+        });
+
+        // 4. Secret Button Password
+        secretBtn.addEventListener('click', () => {
+            if (tries <= 0) {
+                alert("Vault locked. Refresh the page to try again!");
+                return;
+            }
+
+            const answer = prompt(`Verification Required: What is our anniversary date? (Attempts left: ${tries})`).toLowerCase();
+            
+            // Logic for 10 and 2
+            const hasTen = answer.includes("10");
+            const hasTwo = answer.includes("2") || answer.includes("february") || answer.includes("feb");
+
+            if (hasTen && hasTwo) {
+                alert("Correct! Access Granted.");
+                isUnlocked = true;
+                secretBtn.style.display = "none";
+                yesBtn.style.opacity = "1";
+                yesBtn.style.boxShadow = "0 0 20px #ff4d6d";
+                yesBtn.style.transform = "scale(1.1)";
+            } else {
+                tries--;
+                alert(tries > 0 ? "Wrong date! Try again." : "Locked out!");
+            }
+        });
+
+        function startGrandReveal() {
+            document.getElementById('question-ui').style.opacity = '0';
+            curtainWrapper.classList.add('curtains-closed');
+
+            setTimeout(() => {
+                document.getElementById('question-ui').classList.add('hidden');
+                document.getElementById('success-ui').classList.remove('hidden');
+                curtainWrapper.classList.remove('curtains-closed');
+                
+                confetti({
+                    particleCount: 200,
+                    spread: 100,
+                    origin: { y: 0.6 },
+                    colors: ['#ff4d6d', '#ffb3c1', '#ffffff']
+                });
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
